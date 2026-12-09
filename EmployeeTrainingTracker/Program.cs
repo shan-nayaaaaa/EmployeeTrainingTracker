@@ -2,7 +2,7 @@ using System;
 
 namespace EmployeeTrainingTracker
 {
-    internal class Program
+    internal class Program //HELLO
     {
         // Reads a line safely (never returns null).
         static string ReadText()
