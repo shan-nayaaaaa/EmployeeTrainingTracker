@@ -1,33 +1,29 @@
 using System;
+using TrainingTrackerBusinessLogic;
+using TrainingTrackerDataLogic.Models;
+using TrainingTrackerDataLogic.Repositories;
 
 namespace EmployeeTrainingTracker
 {
     internal class Program
     {
-        // Reads a line safely (never returns null).
-        static string ReadText()
-        {
-            return Console.ReadLine() ?? "";
-        }
-
-        // Reads a menu choice; returns -1 for non-numeric input instead of crashing.
-        static int ReadChoice()
-        {
-            return int.TryParse(ReadText().Trim(), out int choice) ? choice : -1;
-        }
+        private static TraineeService _traineeService = null!;
+        private static TrainingService _trainingService = null!;
+        private static TrainingStatusService _statusService = null!;
 
         static void Main(string[] args)
         {
-            string trainees = "";
-            string trainings = "";
-            string status = "";
+            // Build the layers from the bottom up: DLL -> BLL
+            var traineeRepo = new TraineeRepository();
+            var trainingRepo = new TrainingRepository();
+            var statusRepo = new TrainingStatusRepository();
 
-            int traineeInfo = 0;
-            
+            _traineeService = new TraineeService(traineeRepo);
+            _trainingService = new TrainingService(trainingRepo);
+            _statusService = new TrainingStatusService(traineeRepo, trainingRepo, statusRepo);
 
-
-
-            while (traineeInfo != 4)
+            int choice = 0;
+            while (choice != 4)
             {
                 Console.WriteLine("----------------------------------");
                 Console.WriteLine("|    Employee Training Tracker    |");
@@ -39,226 +35,268 @@ namespace EmployeeTrainingTracker
                 Console.WriteLine("(4) Exit");
                 Console.WriteLine("----------------------------------");
 
-                Console.Write("Enter your choice: ");
-                traineeInfo = ReadChoice();
+                choice = ReadChoice();
 
-                if (traineeInfo == 1)
+                switch (choice)
                 {
-                    
-                    bool traineeTab = true;
-                    while (traineeTab)
-                    {
-                        Console.WriteLine("------------------------------------------------------------------");
-                        Console.WriteLine("   Welcome to Trainees Tab! Please Choose Task to Perform (1-3)   ");
-                        Console.WriteLine("(1) Create New Trainee");
-                        Console.WriteLine("(2) View Trainee List");
-                        Console.WriteLine("(3) Exit");
-                        Console.WriteLine("------------------------------------------------------------------");
-
-                        Console.Write("Enter your choice: ");
-                        int traineeSelection = ReadChoice();
-
-                        switch (traineeSelection)
-                        {
-
-                            case 1:
-                                Console.Write("Enter Trainee's Name: ");
-                                string traineeName = ReadText();
-                                Console.Write("Enter Trainee's Position: ");
-                                string traineePosition = ReadText();
-                                trainees += $"Name: {traineeName}, Position: {traineePosition}\n";
-                                Console.WriteLine($"'{traineeName}' in '{traineePosition}' is Successfully added to the Trainee List.");
-                                // Saving the new trainee information to the list
-
-                                Console.WriteLine("---------------------------");
-                                Console.WriteLine("   Updated Trainee List   ");
-                                Console.WriteLine("---------------------------");
-                                Console.WriteLine($"Name: {traineeName}, Position: {traineePosition}");
-
-                                Console.Write("Do you want to go back to Trainee Tab? (yes/no): ");
-                                string anotherTrainee = ReadText().Trim().ToLower();
-
-                                if (anotherTrainee == "no")
-                                {
-                                    Console.WriteLine("Thank you for using the Trainee Tab!");
-                                    traineeTab = false;
-                                }
-                                break;
-
-                            case 2:
-                                Console.WriteLine("---------------------------");
-                                Console.WriteLine("|   Viewing Trainee List   |");
-                                Console.WriteLine("---------------------------");
-                                if (trainees == "")
-                                {
-                                    Console.WriteLine("No trainees found.");
-                                }
-                                else
-                                {
-                                    Console.WriteLine(trainees);
-                                }
-                                // Viewing the current list of trainees
-                                break;
-                            case 3:
-                                Console.WriteLine("Thank you for using the Trainee Tab!");
-                                traineeTab = false;
-                                // Exit the trainee tab
-                                break;
-                            default:
-                                Console.WriteLine("Invalid choice. Please try again.");
-                                break;
-                        }
-                    }
-                }
-
-                else if (traineeInfo == 2)
-                {
-                    
-                    bool trainingTab = true;
-                    while (trainingTab)
-                    {
-                        Console.WriteLine("------------------------------------------------------------------");
-                        Console.WriteLine("   Welcome to Training Tab! Please Choose Task to Perform (1-3)   ");
-                        Console.WriteLine("(1) Create New Training");
-                        Console.WriteLine("(2) View Training");
-                        Console.WriteLine("(3) Exit");
-                        Console.WriteLine("------------------------------------------------------------------");
-
-                        Console.Write("Enter your choice: ");
-                        int trainingSelection = ReadChoice();
-
-                        switch (trainingSelection)
-                        {
-                            case 1:
-                                Console.Write("Enter Training Name: ");
-                                string trainingName = ReadText();
-                                Console.Write("Enter Date (MM/DD/YYYY): ");
-                                string trainingDate = ReadText();
-                                trainings += $"Training: {trainingName} (Date: {trainingDate})\n";
-                                Console.WriteLine($"'{trainingName}' on '{trainingDate}' is Successfully added to the Training List.");
-                                // Saving the new training information to the list
-
-                                Console.WriteLine("---------------------------");
-                                Console.WriteLine("   Updated Training List   ");
-                                Console.WriteLine("---------------------------");
-                                Console.WriteLine($"Training: {trainingName} (Date: {trainingDate})");
-                                
-
-                                Console.Write("Do you want to go back to Training Tab? (yes/no): ");
-                                string anotherTraining = ReadText().Trim().ToLower();
-
-                                if (anotherTraining == "no")
-                                {
-                                    Console.WriteLine("Thank you for using the Training Tab!");
-                                    trainingTab = false;
-                                }
-                                break;
-                            case 2:
-                                Console.WriteLine("---------------------------");
-                                Console.WriteLine("|   Viewing Training List   |");
-                                Console.WriteLine("---------------------------");
-                                if (trainings == "")
-                                {
-                                    Console.WriteLine("No trainings found.");
-                                }
-                                else
-                                {
-                                    Console.WriteLine(trainings);
-                                }
-                                // Viewing the current list of trainings
-                                break;
-
-                            case 3:
-                                Console.WriteLine("Thank you for using the Training Tab!");
-                                trainingTab = false;
-                                // Exit the training tab
-                                break;
-                            default:
-                                Console.WriteLine("Invalid choice. Please try again.");
-                                break;
-                        }
-                    }
-                }
-
-                else if (traineeInfo == 3)
-                {
-                    
-                    bool trainingStatusTab = true;
-                    while (trainingStatusTab)
-                    {
-                        Console.WriteLine("-------------------------------------------------------------------------");
-                        Console.WriteLine("   Welcome to Training Status Tab! Please Choose Task to Perform (1-3)   ");
-                        Console.WriteLine("(1) Create New Training Status");
-                        Console.WriteLine("(2) View Training Status");
-                        Console.WriteLine("(3) Exit");
-                        Console.WriteLine("-------------------------------------------------------------------------");
-
-                        Console.Write("Enter your choice: ");
-                        int statusSelection = ReadChoice();
-
-
-                        switch (statusSelection)
-                        {
-
-                            case 1:
-                                Console.Write("Enter Trainee's Name: ");
-                                string traineeName2 = ReadText();
-                                Console.Write("Enter Training Name: ");
-                                string trainingName2 = ReadText();
-                                Console.Write("Enter Training Status: ");
-                                string statusInput = ReadText();
-                                status += $"Trainee: {traineeName2}, Training: {trainingName2}, Status: {statusInput}\n";
-                                Console.WriteLine($"'{traineeName2}' in '{trainingName2}' ('{statusInput}') is Successfully added to Training Status List.");
-                                // Here you can add code to update the training status
-
-                                Console.WriteLine("----------------------------------");
-                                Console.WriteLine("   Updated Training Status List   ");
-                                Console.WriteLine("----------------------------------");
-                                Console.WriteLine($"Trainee: {traineeName2}, Training: {trainingName2}, Status: {statusInput}");
-                                
-
-                                Console.Write("Do you want to go back to Training Status Tab? (yes/no): ");
-                                string anotherTraining = ReadText().Trim().ToLower();
-
-                                if (anotherTraining == "no")
-                                {
-                                    Console.WriteLine("Thank you for using the Training Status Tab!");
-                                    trainingStatusTab = false;
-                                }
-                                break;
-                            case 2:
-                                Console.WriteLine("------------------------------");
-                                Console.WriteLine("|   Viewing Training Status   |");
-                                Console.WriteLine("------------------------------");
-                                if (status == "")
-                                {
-                                    Console.WriteLine("No training status found.");
-                                }
-                                else
-                                {
-                                    Console.WriteLine(status);
-                                   
-                                }
-                                // Here you can add code to view the training status
-                                break;
-                            case 3:
-                                Console.WriteLine("Thank you for using the Training Status Tab!");
-                                trainingStatusTab = false;
-                                // Exit the training status tab
-                                break;
-                            default:
-                                Console.WriteLine("Invalid choice. Please try again.");
-                                break;
-                        }
-                    }
-                }
-                else if (traineeInfo != 4)
-                {
-                    Console.WriteLine("Invalid choice. Please try again.");
+                    case 1: TraineeTab(); break;
+                    case 2: TrainingTab(); break;
+                    case 3: TrainingStatusTab(); break;
+                    case 4: break;
+                    default: Console.WriteLine("Invalid choice. Please try again."); break;
                 }
             }
+        }
 
-            Console.WriteLine("Thank you for using the Employee Training Tracker!");
+        // ---------------- Trainees ----------------
+        private static void TraineeTab()
+        {
+            bool open = true;
+            while (open)
+            {
+                Console.WriteLine("------------------------------------------------------------------");
+                Console.WriteLine("   Welcome to Trainees Tab! Please Choose Task to Perform (1-3)   ");
+                Console.WriteLine("(1) Create New Trainee");
+                Console.WriteLine("(2) View Trainee List");
+                Console.WriteLine("(3) Exit");
+                Console.WriteLine("------------------------------------------------------------------");
+
+                switch (ReadChoice())
+                {
+                    case 1:
+                        Console.Write("Enter Trainee's Name: ");
+                        string? name = Console.ReadLine();
+                        Console.Write("Enter Trainee's Position: ");
+                        string? position = Console.ReadLine();
+
+                        try
+                        {
+                            Trainee t = _traineeService.AddTrainee(name, position);
+                            Console.WriteLine($"'{t.Name}' in '{t.Position}' is Successfully added to the Trainee List.");
+                            Console.WriteLine("---------------------------");
+                            Console.WriteLine("   Updated Trainee List   ");
+                            Console.WriteLine("---------------------------");
+                            PrintTrainees();
+                        }
+                        catch (BusinessRuleException ex)
+                        {
+                            Console.WriteLine($"Error: {ex.Message}");
+                        }
+
+                        if (!AskGoBack("Trainee Tab"))
+                        {
+                            Console.WriteLine("Thank you for using the Trainee Tab!");
+                            open = false;
+                        }
+                        break;
+
+                    case 2:
+                        Console.WriteLine("---------------------------");
+                        Console.WriteLine("|   Viewing Trainee List   |");
+                        Console.WriteLine("---------------------------");
+                        PrintTrainees();
+                        break;
+
+                    case 3:
+                        Console.WriteLine("Thank you for using the Trainee Tab!");
+                        open = false;
+                        break;
+
+                    default:
+                        Console.WriteLine("Invalid choice. Please try again.");
+                        break;
+                }
+            }
+        }
+
+        private static void PrintTrainees()
+        {
+            var list = _traineeService.GetAllTrainees();
+            if (list.Count == 0)
+            {
+                Console.WriteLine("No trainees found.");
+                return;
+            }
+            foreach (Trainee t in list)
+                Console.WriteLine($"Name: {t.Name}, Position: {t.Position}");
+        }
+
+        // ---------------- Trainings ----------------
+        private static void TrainingTab()
+        {
+            bool open = true;
+            while (open)
+            {
+                Console.WriteLine("------------------------------------------------------------------");
+                Console.WriteLine("   Welcome to Training Tab! Please Choose Task to Perform (1-3)   ");
+                Console.WriteLine("(1) Create New Training");
+                Console.WriteLine("(2) View Training");
+                Console.WriteLine("(3) Exit");
+                Console.WriteLine("------------------------------------------------------------------");
+
+                switch (ReadChoice())
+                {
+                    case 1:
+                        Console.Write("Enter Training Name: ");
+                        string? name = Console.ReadLine();
+                        Console.Write("Enter Date (MM/DD/YYYY): ");
+                        string? date = Console.ReadLine();
+
+                        try
+                        {
+                            Training t = _trainingService.AddTraining(name, date);
+                            Console.WriteLine($"'{t.Name}' on '{t.Date:MM/dd/yyyy}' is Successfully added to the Training List.");
+                            Console.WriteLine("---------------------------");
+                            Console.WriteLine("   Updated Training List   ");
+                            Console.WriteLine("---------------------------");
+                            PrintTrainings();
+                        }
+                        catch (BusinessRuleException ex)
+                        {
+                            Console.WriteLine($"Error: {ex.Message}");
+                        }
+
+                        if (!AskGoBack("Training Tab"))
+                        {
+                            Console.WriteLine("Thank you for using the Training Tab!");
+                            open = false;
+                        }
+                        break;
+
+                    case 2:
+                        Console.WriteLine("---------------------------");
+                        Console.WriteLine("|   Viewing Training List   |");
+                        Console.WriteLine("---------------------------");
+                        PrintTrainings();
+                        break;
+
+                    case 3:
+                        Console.WriteLine("Thank you for using the Training Tab!");
+                        open = false;
+                        break;
+
+                    default:
+                        Console.WriteLine("Invalid choice. Please try again.");
+                        break;
+                }
+            }
+        }
+
+        private static void PrintTrainings()
+        {
+            var list = _trainingService.GetAllTrainings();
+            if (list.Count == 0)
+            {
+                Console.WriteLine("No trainings found.");
+                return;
+            }
+            foreach (Training t in list)
+                Console.WriteLine($"Training: {t.Name} (Date: {t.Date:MM/dd/yyyy})");
+        }
+
+        // ---------------- Training Status ----------------
+        private static void TrainingStatusTab()
+        {
+            bool open = true;
+            while (open)
+            {
+                Console.WriteLine("-------------------------------------------------------------------------");
+                Console.WriteLine("   Welcome to Training Status Tab! Please Choose Task to Perform (1-3)   ");
+                Console.WriteLine("(1) Create New Training Status");
+                Console.WriteLine("(2) View Training Status");
+                Console.WriteLine("(3) Exit");
+                Console.WriteLine("-------------------------------------------------------------------------");
+
+                switch (ReadChoice())
+                {
+                    case 1:
+                        Console.Write("Enter Trainee's Name: ");
+                        string? trainee = Console.ReadLine();
+                        Console.Write("Enter Training Name: ");
+                        string? training = Console.ReadLine();
+                        Console.Write("Enter Training Status (Not Started / In Progress / Completed): ");
+                        string? status = Console.ReadLine();
+
+                        try
+                        {
+                            TrainingStatusView s = _statusService.AddStatus(trainee, training, status);
+                            Console.WriteLine($"'{s.TraineeName}' in '{s.TrainingName}' ('{FormatStatus(s.Status)}') is Successfully added to Training Status List.");
+                            Console.WriteLine("----------------------------------");
+                            Console.WriteLine("   Updated Training Status List   ");
+                            Console.WriteLine("----------------------------------");
+                            PrintStatuses();
+                        }
+                        catch (BusinessRuleException ex)
+                        {
+                            Console.WriteLine($"Error: {ex.Message}");
+                        }
+
+                        if (!AskGoBack("Training Status Tab"))
+                        {
+                            Console.WriteLine("Thank you for using the Training Status Tab!");
+                            open = false;
+                        }
+                        break;
+
+                    case 2:
+                        Console.WriteLine("------------------------------");
+                        Console.WriteLine("|   Viewing Training Status   |");
+                        Console.WriteLine("------------------------------");
+                        PrintStatuses();
+                        break;
+
+                    case 3:
+                        Console.WriteLine("Thank you for using the Training Status Tab!");
+                        open = false;
+                        break;
+
+                    default:
+                        Console.WriteLine("Invalid choice. Please try again.");
+                        break;
+                }
+            }
+        }
+
+        private static void PrintStatuses()
+        {
+            var list = _statusService.GetAllStatuses();
+            if (list.Count == 0)
+            {
+                Console.WriteLine("No training status found.");
+                return;
+            }
+            foreach (TrainingStatusView s in list)
+                Console.WriteLine($"Trainee: {s.TraineeName}, Training: {s.TrainingName}, Status: {FormatStatus(s.Status)}");
+        }
+
+        // ---------------- Helpers ----------------
+        private static string FormatStatus(TrainingStatusType status) => status switch
+        {
+            TrainingStatusType.NotStarted => "Not Started",
+            TrainingStatusType.InProgress => "In Progress",
+            TrainingStatusType.Completed => "Completed",
+            _ => status.ToString()
+        };
+
+        // Returns 0 for non-numeric input instead of crashing
+        private static int ReadChoice()
+        {
+            Console.Write("Enter your choice: ");
+            return int.TryParse(Console.ReadLine(), out int choice) ? choice : 0;
+        }
+
+        private static bool AskGoBack(string tabName)
+        {
+            while (true)
+            {
+                Console.Write($"Do you want to go back to {tabName}? (yes/no): ");
+                string answer = (Console.ReadLine() ?? "").Trim().ToLower();
+
+                if (answer == "yes" || answer == "y") return true;
+                if (answer == "no" || answer == "n") return false;
+
+                Console.WriteLine("Please type 'yes' or 'no'.");
+            }
         }
     }
 }
