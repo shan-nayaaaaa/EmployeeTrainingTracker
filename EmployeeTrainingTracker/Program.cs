@@ -5,7 +5,7 @@ using TrainingTrackerDataLogic.Repositories;
 
 namespace EmployeeTrainingTracker
 {
-    internal class Program
+    internal class Program //HELLO
     {
         private static TraineeService _traineeService = null!;
         private static TrainingService _trainingService = null!;
