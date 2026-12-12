@@ -7,4 +7,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+	<ItemGroup>
+		<ProjectReference Include="..\TrainingTrackerBusinessLayer\TrainingTrackerBusinessLayer.csproj" />
+		<ProjectReference Include="..\TrainingTrackerDataLayer\TrainingTrackerDataLayer.csproj" />
+	</ItemGroup>	
+
 </Project>

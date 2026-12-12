@@ -1,26 +1,108 @@
-using System;
-using TrainingTrackerBusinessLogic;
-using TrainingTrackerDataLogic.Models;
-using TrainingTrackerDataLogic.Repositories;
+using TrainingTrackerBusinessLayer;
+using TrainingTrackerDataLayer.Json;
+using TrainingTrackerDataLayer.Models;
+using TrainingTrackerDataLayer.Repositories;
 
 namespace EmployeeTrainingTracker
 {
-    internal class Program //HELLO
+    internal class Program
     {
         private static TraineeService _traineeService = null!;
         private static TrainingService _trainingService = null!;
         private static TrainingStatusService _statusService = null!;
+        private static TrackerFileService _fileService = null!;
+        private static AuthService _authService = null!;
+
+        // ---------------- Login ----------------
+        // Same flow as before: 3 attempts, returns true when the login works.
+        static bool Login()
+        {
+            int attempts = 3;
+
+            while (attempts > 0)
+            {
+                Console.WriteLine("----------------------------------");
+                Console.WriteLine("       EMPLOYEE TRAINING TRACKER  ");
+                Console.WriteLine("----------------------------------");
+
+                Console.Write("Enter Username: ");
+                string username = Console.ReadLine() ?? "";
+
+                Console.Write("Enter Password: ");
+                string password = ReadPassword();
+
+                if (_authService.Login(username, password))
+                {
+                    Console.WriteLine("----------------------------------");
+                    Console.WriteLine("       LOGIN SUCCESSFUL!");
+                    Console.WriteLine("----------------------------------");
+                    return true;
+                }
+
+                attempts--;
+                Console.WriteLine("----------------------------------");
+                Console.WriteLine("Invalid username or password!");
+                Console.WriteLine($"Remaining attempts: {attempts}");
+                Console.WriteLine("----------------------------------");
+            }
+
+            Console.WriteLine("Maximum login attempts reached.");
+            Console.WriteLine("Exiting program...");
+            return false;
+        }
+
+        // Shows * while typing. Falls back to a normal read if input is redirected.
+        private static string ReadPassword()
+        {
+            if (Console.IsInputRedirected)
+                return Console.ReadLine() ?? "";
+
+            var password = new System.Text.StringBuilder();
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(intercept: true);
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return password.ToString();
+                }
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (password.Length > 0)
+                    {
+                        password.Length--;
+                        Console.Write("\b \b");
+                    }
+                }
+                else if (!char.IsControl(key.KeyChar))
+                {
+                    password.Append(key.KeyChar);
+                    Console.Write('*');
+                }
+            }
+        }
 
         static void Main(string[] args)
         {
-            // Build the layers from the bottom up: DLL -> BLL
+            // Build the layers from the bottom up: Data Layer -> Business Layer -> Console
             var traineeRepo = new TraineeRepository();
             var trainingRepo = new TrainingRepository();
             var statusRepo = new TrainingStatusRepository();
 
-            _traineeService = new TraineeService(traineeRepo);
-            _trainingService = new TrainingService(trainingRepo);
+            _traineeService = new TraineeService(traineeRepo, statusRepo);
+            _trainingService = new TrainingService(trainingRepo, statusRepo);
             _statusService = new TrainingStatusService(traineeRepo, trainingRepo, statusRepo);
+            _fileService = new TrackerFileService(traineeRepo, trainingRepo, statusRepo, new JsonDataStore());
+
+            _authService = new AuthService(new JsonUserStore());
+
+            // LOGIN FIRST - the main menu only appears after a successful login
+            if (!Login())
+            {
+                return;
+            }
+
+            LoadSavedData();
 
             int choice = 0;
             while (choice != 4)
@@ -45,6 +127,38 @@ namespace EmployeeTrainingTracker
                     case 4: break;
                     default: Console.WriteLine("Invalid choice. Please try again."); break;
                 }
+            }
+
+            Console.WriteLine("Thank you for using the Employee Training Tracker!");
+        }
+
+        // ---------------- JSON load / save ----------------
+        private static void LoadSavedData()
+        {
+            string path = _fileService.DefaultFilePath;
+            if (!_fileService.FileExists(path)) return;
+
+            try
+            {
+                _fileService.Open(path);
+                Console.WriteLine($"Loaded saved data from: {path}");
+            }
+            catch (BusinessRuleException ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
+
+        // Called after every successful add so nothing is lost when the program closes.
+        private static void SaveData()
+        {
+            try
+            {
+                _fileService.Save(_fileService.DefaultFilePath);
+            }
+            catch (BusinessRuleException ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
 
@@ -72,6 +186,7 @@ namespace EmployeeTrainingTracker
                         try
                         {
                             Trainee t = _traineeService.AddTrainee(name, position);
+                            SaveData();
                             Console.WriteLine($"'{t.Name}' in '{t.Position}' is Successfully added to the Trainee List.");
                             Console.WriteLine("---------------------------");
                             Console.WriteLine("   Updated Trainee List   ");
@@ -145,6 +260,7 @@ namespace EmployeeTrainingTracker
                         try
                         {
                             Training t = _trainingService.AddTraining(name, date);
+                            SaveData();
                             Console.WriteLine($"'{t.Name}' on '{t.Date:MM/dd/yyyy}' is Successfully added to the Training List.");
                             Console.WriteLine("---------------------------");
                             Console.WriteLine("   Updated Training List   ");
@@ -220,7 +336,8 @@ namespace EmployeeTrainingTracker
                         try
                         {
                             TrainingStatusView s = _statusService.AddStatus(trainee, training, status);
-                            Console.WriteLine($"'{s.TraineeName}' in '{s.TrainingName}' ('{FormatStatus(s.Status)}') is Successfully added to Training Status List.");
+                            SaveData();
+                            Console.WriteLine($"'{s.TraineeName}' in '{s.TrainingName}' ('{s.Status.ToDisplayText()}') is Successfully added to Training Status List.");
                             Console.WriteLine("----------------------------------");
                             Console.WriteLine("   Updated Training Status List   ");
                             Console.WriteLine("----------------------------------");
@@ -266,17 +383,10 @@ namespace EmployeeTrainingTracker
                 return;
             }
             foreach (TrainingStatusView s in list)
-                Console.WriteLine($"Trainee: {s.TraineeName}, Training: {s.TrainingName}, Status: {FormatStatus(s.Status)}");
+                Console.WriteLine($"Trainee: {s.TraineeName}, Training: {s.TrainingName}, Status: {s.Status.ToDisplayText()}");
         }
 
         // ---------------- Helpers ----------------
-        private static string FormatStatus(TrainingStatusType status) => status switch
-        {
-            TrainingStatusType.NotStarted => "Not Started",
-            TrainingStatusType.InProgress => "In Progress",
-            TrainingStatusType.Completed => "Completed",
-            _ => status.ToString()
-        };
 
         // Returns 0 for non-numeric input instead of crashing
         private static int ReadChoice()
