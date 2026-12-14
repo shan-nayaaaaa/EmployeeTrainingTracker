@@ -1,0 +1,20 @@
+{
+  "Trainees": [
+    { "Id": 1, "Name": "Maria Santos", "Position": "Software Developer" },
+    { "Id": 2, "Name": "Juan Dela Cruz", "Position": "QA Tester" },
+    { "Id": 3, "Name": "Ana Reyes", "Position": "HR Associate" },
+    { "Id": 4, "Name": "Carlos Lim", "Position": "Customer Support" }
+  ],
+  "Trainings": [
+    { "Id": 1, "Name": "Cybersecurity Awareness", "Date": "2026-12-15T00:00:00" },
+    { "Id": 2, "Name": "Workplace Safety", "Date": "2026-12-18T00:00:00" },
+    { "Id": 3, "Name": "Customer Service Basics", "Date": "2027-01-08T00:00:00" }
+  ],
+  "Statuses": [
+    { "Id": 1, "TraineeId": 1, "TrainingId": 1, "Status": "Completed" },
+    { "Id": 2, "TraineeId": 2, "TrainingId": 1, "Status": "InProgress" },
+    { "Id": 3, "TraineeId": 3, "TrainingId": 2, "Status": "NotStarted" },
+    { "Id": 4, "TraineeId": 4, "TrainingId": 3, "Status": "InProgress" },
+    { "Id": 5, "TraineeId": 1, "TrainingId": 2, "Status": "Completed" }
+  ]
+}

@@ -1,17 +1,24 @@
+using TrainingTrackerBusinessLayer;
+using TrainingTrackerDataLayer.Json;
+
 namespace FormsTrainingTracker
 {
     internal static class Program
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
         [STAThread]
         static void Main()
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
-            Application.Run(new Form1());
+
+            // LOGIN FIRST - the main window only opens after a successful login
+            var authService = new AuthService(new JsonUserStore());
+            using (var login = new frmLogin(authService))
+            {
+                if (login.ShowDialog() != DialogResult.OK)
+                    return;
+            }
+
+            Application.Run(new frmMain());
         }
     }
 }

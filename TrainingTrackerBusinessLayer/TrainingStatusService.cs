@@ -1,10 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using TrainingTrackerDataLogic.Models;
-using TrainingTrackerDataLogic.Interfaces;
+using TrainingTrackerDataLayer.Interfaces;
+using TrainingTrackerDataLayer.Models;
 
-namespace TrainingTrackerBusinessLogic
+namespace TrainingTrackerBusinessLayer
 {
     public class TrainingStatusService
     {
@@ -22,41 +19,65 @@ namespace TrainingTrackerBusinessLogic
             _statuses = statuses;
         }
 
+        // Console version: everything arrives as typed text.
         public TrainingStatusView AddStatus(string? traineeName, string? trainingName, string? statusText)
         {
             traineeName = traineeName?.Trim();
-            traineeName = trainingName?.Trim();
+            trainingName = trainingName?.Trim();   // (the old code assigned this to traineeName by mistake)
 
             if (string.IsNullOrEmpty(traineeName))
-                throw new BusinessRuleException("Trainee Name is Required");
+                throw new BusinessRuleException("Trainee name is required.");
             if (string.IsNullOrEmpty(trainingName))
-                throw new BusinessRuleException("Training Name is Required");
+                throw new BusinessRuleException("Training name is required.");
 
-            // Rule: Trainees and trainings must already exist before activitation
+            // Rule: the trainee and the training must already exist.
             Trainee trainee = _trainees.GetByName(traineeName)
-                ?? throw new BusinessRuleException($"Trainee '{traineeName}' was not found, add them in the trainees Tab first");
+                ?? throw new BusinessRuleException($"Trainee '{traineeName}' was not found. Add them in the Trainees tab first.");
             Training training = _trainings.GetByName(trainingName)
-                ?? throw new BusinessRuleException($"Training '{trainingName}' was not found, add them in the trainings Tab first");
+                ?? throw new BusinessRuleException($"Training '{trainingName}' was not found. Add it in the Trainings tab first.");
 
-            TrainingStatusType status = ParseStatus(statusText);
+            return AddStatus(trainee.Id, training.Id, ParseStatus(statusText));
+        }
 
-            // rule number 1: one status per trainee and training
+        // Forms version: the ComboBoxes give us ids and the RadioButtons give us the enum.
+        public TrainingStatusView AddStatus(int traineeId, int trainingId, TrainingStatusType status)
+        {
+            Trainee trainee = _trainees.GetById(traineeId)
+                ?? throw new BusinessRuleException("Please choose a trainee.");
+            Training training = _trainings.GetById(trainingId)
+                ?? throw new BusinessRuleException("Please choose a training.");
+
+            // Rule: one status per trainee and training.
             if (_statuses.GetByTraineeAndTraining(trainee.Id, training.Id) != null)
-                throw new BusinessRuleException($"'{trainee.Name}' already has a status for '{training.Name}'.");
+                throw new BusinessRuleException($"'{trainee.Name}' already has a status for '{training.Name}'. Edit it instead.");
 
-            _statuses.Add(new TrainingStatus
+            TrainingStatus saved = _statuses.Add(new TrainingStatus
             {
                 TraineeId = trainee.Id,
                 TrainingId = training.Id,
                 Status = status
             });
 
-            return new TrainingStatusView
-            {
-                TraineeName = trainee.Name,
-                TrainingName = training.Name,
-                Status = status
-            };
+            return ToView(saved, trainee, training);
+        }
+
+        public TrainingStatusView UpdateStatus(int id, TrainingStatusType status)
+        {
+            TrainingStatus entry = _statuses.GetById(id)
+                ?? throw new BusinessRuleException("That status record no longer exists.");
+            Trainee trainee = _trainees.GetById(entry.TraineeId)
+                ?? throw new BusinessRuleException("The trainee for this record no longer exists.");
+            Training training = _trainings.GetById(entry.TrainingId)
+                ?? throw new BusinessRuleException("The training for this record no longer exists.");
+
+            entry.Status = status;
+            return ToView(entry, trainee, training);
+        }
+
+        public void DeleteStatus(int id)
+        {
+            if (!_statuses.Remove(id))
+                throw new BusinessRuleException("That status record no longer exists.");
         }
 
         public IReadOnlyList<TrainingStatusView> GetAllStatuses()
@@ -68,15 +89,32 @@ namespace TrainingTrackerBusinessLogic
                 Training? training = _trainings.GetById(s.TrainingId);
                 if (trainee == null || training == null) continue;
 
-                views.Add(new TrainingStatusView
-                {
-                    TraineeName = trainee.Name,
-                    TrainingName = training.Name,
-                    Status = s.Status
-                });
+                views.Add(ToView(s, trainee, training));
             }
             return views;
         }
+
+        public StatusSummary GetSummary()
+        {
+            IReadOnlyList<TrainingStatusView> all = GetAllStatuses();
+            return new StatusSummary
+            {
+                Total = all.Count,
+                NotStarted = all.Count(s => s.Status == TrainingStatusType.NotStarted),
+                InProgress = all.Count(s => s.Status == TrainingStatusType.InProgress),
+                Completed = all.Count(s => s.Status == TrainingStatusType.Completed)
+            };
+        }
+
+        private static TrainingStatusView ToView(TrainingStatus s, Trainee trainee, Training training) => new()
+        {
+            Id = s.Id,
+            TraineeId = trainee.Id,
+            TrainingId = training.Id,
+            TraineeName = trainee.Name,
+            TrainingName = training.Name,
+            Status = s.Status
+        };
 
         private static TrainingStatusType ParseStatus(string? text)
         {
@@ -86,6 +124,5 @@ namespace TrainingTrackerBusinessLogic
 
             throw new BusinessRuleException("Invalid status. Use: Not Started, In Progress, or Completed.");
         }
-
     }
 }
