@@ -93,27 +93,23 @@ namespace FormsTrainingTracker
             newToolStripMenuItem.Name = "newToolStripMenuItem";
             newToolStripMenuItem.ShortcutKeys = Keys.Control | Keys.N;
             newToolStripMenuItem.Text = "&New";
-            newToolStripMenuItem.Click += newToolStripMenuItem_Click;
             // 
             // openToolStripMenuItem
             // 
             openToolStripMenuItem.Name = "openToolStripMenuItem";
             openToolStripMenuItem.ShortcutKeys = Keys.Control | Keys.O;
             openToolStripMenuItem.Text = "&Open...";
-            openToolStripMenuItem.Click += openToolStripMenuItem_Click;
             // 
             // saveToolStripMenuItem
             // 
             saveToolStripMenuItem.Name = "saveToolStripMenuItem";
             saveToolStripMenuItem.ShortcutKeys = Keys.Control | Keys.S;
             saveToolStripMenuItem.Text = "&Save";
-            saveToolStripMenuItem.Click += saveToolStripMenuItem_Click;
             // 
             // saveAsToolStripMenuItem
             // 
             saveAsToolStripMenuItem.Name = "saveAsToolStripMenuItem";
             saveAsToolStripMenuItem.Text = "Save &As...";
-            saveAsToolStripMenuItem.Click += saveAsToolStripMenuItem_Click;
             // 
             // toolStripSeparator2
             // 
@@ -202,7 +198,6 @@ namespace FormsTrainingTracker
             tsbSave.DisplayStyle = ToolStripItemDisplayStyle.Text;
             tsbSave.Name = "tsbSave";
             tsbSave.Text = "Save";
-            tsbSave.Click += saveToolStripMenuItem_Click;
             // 
             // statusStrip1
             // 
@@ -403,7 +398,6 @@ namespace FormsTrainingTracker
             Name = "frmMain";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Employee Training Tracker";
-            FormClosing += frmMain_FormClosing;
             Load += frmMain_Load;
             menuStrip1.ResumeLayout(false);
             menuStrip1.PerformLayout();
