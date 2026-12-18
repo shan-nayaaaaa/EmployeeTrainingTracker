@@ -1,5 +1,4 @@
 using TrainingTrackerBusinessLayer;
-using TrainingTrackerDataLayer.Json;
 
 namespace FormsTrainingTracker
 {
@@ -10,15 +9,26 @@ namespace FormsTrainingTracker
         {
             ApplicationConfiguration.Initialize();
 
+            AppServices services;
+            try
+            {
+                services = new AppServices();   // connects to SQL Server
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not connect to SQL Server.\n\n" + ex.Message,
+                    "Database error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
             // LOGIN FIRST - the main window only opens after a successful login
-            var authService = new AuthService(new JsonUserStore());
-            using (var login = new frmLogin(authService))
+            using (var login = new frmLogin(services.Auth))
             {
                 if (login.ShowDialog() != DialogResult.OK)
                     return;
             }
 
-            Application.Run(new frmMain());
+            Application.Run(new frmMain(services));
         }
     }
 }
