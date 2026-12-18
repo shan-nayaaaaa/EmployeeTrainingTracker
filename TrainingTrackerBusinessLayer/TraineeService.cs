@@ -42,6 +42,7 @@ namespace TrainingTrackerBusinessLayer
 
             trainee.Name = name!;
             trainee.Position = position!;
+            _trainees.Update(trainee);
             return trainee;
         }
 
