@@ -71,6 +71,7 @@ namespace TrainingTrackerBusinessLayer
                 ?? throw new BusinessRuleException("The training for this record no longer exists.");
 
             entry.Status = status;
+            _statuses.Update(entry);
             return ToView(entry, trainee, training);
         }
 
