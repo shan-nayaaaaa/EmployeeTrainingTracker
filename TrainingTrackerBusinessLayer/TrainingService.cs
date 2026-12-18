@@ -48,6 +48,7 @@ namespace TrainingTrackerBusinessLayer
 
             training.Name = name;
             training.Date = date.Date;
+            _trainings.Update(training);
             return training;
         }
 
