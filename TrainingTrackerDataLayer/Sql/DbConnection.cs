@@ -2,7 +2,7 @@ using Microsoft.Data.SqlClient;
 
 namespace TrainingTrackerDataLayer.Sql
 {
-    // The ONLY place that knows how to reach SQL Server.
+    // this only knows how to reach SQL Server.
     public class DbConnection
     {
         private readonly string _connectionString;
@@ -12,10 +12,8 @@ namespace TrainingTrackerDataLayer.Sql
             _connectionString = connectionString ?? DefaultConnectionString;
         }
 
-        // (localdb)\MSSQLLocalDB comes with Visual Studio. If you use SQL Server Express,
-        // change it to  .\SQLEXPRESS  (see the steps in the chat).
         public const string DefaultConnectionString =
-            @"Server=(localdb)\MSSQLLocalDB;Database=EmployeeTrainingTrackerDB;Trusted_Connection=True;TrustServerCertificate=True;";
+    @"Server=localhost\SQLEXPRESS;Database=EmployeeTrainingTrackerDB;Trusted_Connection=True;TrustServerCertificate=True;";
 
         public SqlConnection Open()
         {
