@@ -5,9 +5,7 @@ namespace TrainingTrackerDataLayer.Interfaces
         T Add(T entity);
         IReadOnlyList<T> GetAll();
         T? GetById(int id);
+        void Update(T entity);     //saves changes to an existing row
         bool Remove(int id);
-
-        // Replaces everything (used when a JSON file is opened).
-        void ReplaceAll(IEnumerable<T> items);
     }
 }
