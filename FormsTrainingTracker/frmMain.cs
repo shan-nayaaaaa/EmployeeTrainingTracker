@@ -1,39 +1,27 @@
 using TrainingTrackerBusinessLayer;
-using TrainingTrackerDataLayer.Json;
 using TrainingTrackerDataLayer.Models;
-using TrainingTrackerDataLayer.Repositories;
 
 namespace FormsTrainingTracker
 {
     public partial class frmMain : Form
     {
-        // ---- Data layer: the lists live here ----
-        private readonly TraineeRepository traineeRepo = new();
-        private readonly TrainingRepository trainingRepo = new();
-        private readonly TrainingStatusRepository statusRepo = new();
-
         // ---- Business layer: the forms only talk to these ----
         private readonly TraineeService traineeService;
         private readonly TrainingService trainingService;
         private readonly TrainingStatusService statusService;
-        private readonly TrackerFileService fileService;
-
-        private string? currentFile = null;
-        private bool isDirty = false;
 
         // Tab positions (same order as the tabs in the designer)
         private const int TraineesTab = 0;
         private const int TrainingsTab = 1;
         private const int StatusTab = 2;
 
-        public frmMain()
+        public frmMain(AppServices services)
         {
             InitializeComponent();
 
-            traineeService = new TraineeService(traineeRepo, statusRepo);
-            trainingService = new TrainingService(trainingRepo, statusRepo);
-            statusService = new TrainingStatusService(traineeRepo, trainingRepo, statusRepo);
-            fileService = new TrackerFileService(traineeRepo, trainingRepo, statusRepo, new JsonDataStore());
+            traineeService = services.Trainees;
+            trainingService = services.Trainings;
+            statusService = services.Statuses;
 
             StyleGrid(dgvTrainees);
             StyleGrid(dgvTrainings);
@@ -47,24 +35,18 @@ namespace FormsTrainingTracker
             lblClock.Text = DateTime.Now.ToString("hh:mm:ss tt");
             UpdateFilterState();
 
-            // Open the shared JSON file automatically, if it exists.
-            string path = fileService.DefaultFilePath;
-            if (fileService.FileExists(path))
+            this.Text = "Employee Training Tracker";
+            try
             {
-                try
-                {
-                    fileService.Open(path);
-                    currentFile = path;
-                    lblStatus.Text = "Loaded saved data.";
-                }
-                catch (BusinessRuleException ex)
-                {
-                    MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
+                RefreshAll();   // reads everything from SQL Server
+                lblStatus.Text = "Connected to the database.";
             }
-
-            RefreshAll();
-            UpdateTitle();
+            catch (Exception ex)
+            {
+                MessageBox.Show("Could not load data from SQL Server.\n\n" + ex.Message,
+                    "Database error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                lblStatus.Text = "Database not available.";
+            }
         }
 
         private void tmrClock_Tick(object sender, EventArgs e)
@@ -186,22 +168,9 @@ namespace FormsTrainingTracker
             lblStatusFilter.Enabled = onStatusTab;
         }
 
-        // ---------- Dirty flag and title ----------
-        private void SetDirty(bool value)
-        {
-            isDirty = value;
-            UpdateTitle();
-        }
-
-        private void UpdateTitle()
-        {
-            string name = currentFile == null ? "Untitled" : Path.GetFileName(currentFile);
-            this.Text = $"Employee Training Tracker - {name}{(isDirty ? "*" : "")}";
-        }
-
+        // Every change is already saved in SQL Server, so we only refresh the screen.
         private void AfterChange(string message)
         {
-            SetDirty(true);
             RefreshAll();
             lblStatus.Text = message;
         }
@@ -387,90 +356,8 @@ namespace FormsTrainingTracker
             }
         }
 
-        // ---------- Save / Open / New ----------
-        private bool SaveFile(bool saveAs = false)
-        {
-            string? path = currentFile;
-
-            if (path == null || saveAs)
-            {
-                using SaveFileDialog dialog = new SaveFileDialog();
-                dialog.Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*";
-                dialog.FileName = "trainingtracker.json";
-                if (dialog.ShowDialog(this) != DialogResult.OK) return false;
-                path = dialog.FileName;
-            }
-
-            try
-            {
-                fileService.Save(path);
-                currentFile = path;
-                SetDirty(false);
-                lblStatus.Text = "File saved.";
-                return true;
-            }
-            catch (BusinessRuleException ex)
-            {
-                MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return false;
-            }
-        }
-
-        private bool ConfirmUnsavedChanges()
-        {
-            if (!isDirty) return true;
-
-            DialogResult answer = MessageBox.Show(
-                "You have unsaved changes. Save them first?", "Unsaved Changes",
-                MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-            if (answer == DialogResult.Cancel) return false;
-            if (answer == DialogResult.Yes) return SaveFile();
-            return true;
-        }
-
-        private void newToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            if (!ConfirmUnsavedChanges()) return;
-            fileService.Clear();
-            currentFile = null;
-            SetDirty(false);
-            RefreshAll();
-            lblStatus.Text = "New file.";
-        }
-
-        private void openToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            if (!ConfirmUnsavedChanges()) return;
-
-            using OpenFileDialog dialog = new OpenFileDialog();
-            dialog.Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*";
-            if (dialog.ShowDialog(this) != DialogResult.OK) return;
-
-            try
-            {
-                fileService.Open(dialog.FileName);
-                currentFile = dialog.FileName;
-                SetDirty(false);
-                RefreshAll();
-                lblStatus.Text = "File opened.";
-            }
-            catch (BusinessRuleException ex)
-            {
-                MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void saveToolStripMenuItem_Click(object sender, EventArgs e) => SaveFile();
-
-        private void saveAsToolStripMenuItem_Click(object sender, EventArgs e) => SaveFile(saveAs: true);
-
+        // ---------- Exit / About ----------
         private void exitToolStripMenuItem_Click(object sender, EventArgs e) => this.Close();
-
-        private void frmMain_FormClosing(object? sender, FormClosingEventArgs e)
-        {
-            if (!ConfirmUnsavedChanges()) e.Cancel = true;
-        }
 
         private void aboutToolStripMenuItem_Click(object sender, EventArgs e)
         {
