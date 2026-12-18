@@ -1,7 +1,5 @@
 using TrainingTrackerBusinessLayer;
-using TrainingTrackerDataLayer.Json;
 using TrainingTrackerDataLayer.Models;
-using TrainingTrackerDataLayer.Repositories;
 
 namespace EmployeeTrainingTracker
 {
@@ -10,7 +8,6 @@ namespace EmployeeTrainingTracker
         private static TraineeService _traineeService = null!;
         private static TrainingService _trainingService = null!;
         private static TrainingStatusService _statusService = null!;
-        private static TrackerFileService _fileService = null!;
         private static AuthService _authService = null!;
 
         // ---------------- Login ----------------
@@ -84,25 +81,27 @@ namespace EmployeeTrainingTracker
 
         static void Main(string[] args)
         {
-            // Build the layers from the bottom up: Data Layer -> Business Layer -> Console
-            var traineeRepo = new TraineeRepository();
-            var trainingRepo = new TrainingRepository();
-            var statusRepo = new TrainingStatusRepository();
-
-            _traineeService = new TraineeService(traineeRepo, statusRepo);
-            _trainingService = new TrainingService(trainingRepo, statusRepo);
-            _statusService = new TrainingStatusService(traineeRepo, trainingRepo, statusRepo);
-            _fileService = new TrackerFileService(traineeRepo, trainingRepo, statusRepo, new JsonDataStore());
-
-            _authService = new AuthService(new JsonUserStore());
+            // AppServices (Business Layer) connects everything to SQL Server.
+            try
+            {
+                var services = new AppServices();
+                _traineeService = services.Trainees;
+                _trainingService = services.Trainings;
+                _statusService = services.Statuses;
+                _authService = services.Auth;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Could not connect to SQL Server.");
+                Console.WriteLine(ex.Message);
+                return;
+            }
 
             // LOGIN FIRST - the main menu only appears after a successful login
             if (!Login())
             {
                 return;
             }
-
-            LoadSavedData();
 
             int choice = 0;
             while (choice != 4)
@@ -132,36 +131,6 @@ namespace EmployeeTrainingTracker
             Console.WriteLine("Thank you for using the Employee Training Tracker!");
         }
 
-        // ---------------- JSON load / save ----------------
-        private static void LoadSavedData()
-        {
-            string path = _fileService.DefaultFilePath;
-            if (!_fileService.FileExists(path)) return;
-
-            try
-            {
-                _fileService.Open(path);
-                Console.WriteLine($"Loaded saved data from: {path}");
-            }
-            catch (BusinessRuleException ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
-        }
-
-        // Called after every successful add so nothing is lost when the program closes.
-        private static void SaveData()
-        {
-            try
-            {
-                _fileService.Save(_fileService.DefaultFilePath);
-            }
-            catch (BusinessRuleException ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
-        }
-
         // ---------------- Trainees ----------------
         private static void TraineeTab()
         {
@@ -186,7 +155,6 @@ namespace EmployeeTrainingTracker
                         try
                         {
                             Trainee t = _traineeService.AddTrainee(name, position);
-                            SaveData();
                             Console.WriteLine($"'{t.Name}' in '{t.Position}' is Successfully added to the Trainee List.");
                             Console.WriteLine("---------------------------");
                             Console.WriteLine("   Updated Trainee List   ");
@@ -260,7 +228,6 @@ namespace EmployeeTrainingTracker
                         try
                         {
                             Training t = _trainingService.AddTraining(name, date);
-                            SaveData();
                             Console.WriteLine($"'{t.Name}' on '{t.Date:MM/dd/yyyy}' is Successfully added to the Training List.");
                             Console.WriteLine("---------------------------");
                             Console.WriteLine("   Updated Training List   ");
@@ -336,7 +303,6 @@ namespace EmployeeTrainingTracker
                         try
                         {
                             TrainingStatusView s = _statusService.AddStatus(trainee, training, status);
-                            SaveData();
                             Console.WriteLine($"'{s.TraineeName}' in '{s.TrainingName}' ('{s.Status.ToDisplayText()}') is Successfully added to Training Status List.");
                             Console.WriteLine("----------------------------------");
                             Console.WriteLine("   Updated Training Status List   ");
