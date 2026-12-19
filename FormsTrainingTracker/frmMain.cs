@@ -361,7 +361,7 @@ namespace FormsTrainingTracker
 
         private void aboutToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            MessageBox.Show("Employee Training Tracker v1.0\nDeveloper: Your Name",
+            MessageBox.Show("Employee Training Tracker v1.0\nDeveloper: Shaniah Janine Andres",
                 "About", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
