@@ -53,10 +53,12 @@ GO
 INSERT INTO dbo.Trainees (Name, Position) VALUES
     (N'Maria Santos', N'Cashier'),
     (N'Juan Dela Cruz', N'Technician');
+    (N'Ana Reyes', N'HR Associate');
 
 INSERT INTO dbo.Trainings (Name, Date) VALUES
     (N'Safety Orientation', '2027-01-15'),
     (N'Customer Service Basics', '2027-02-01');
+    (N'Cybersecurity Awareness', '2026-12-15');
 
 INSERT INTO dbo.TrainingStatuses (TraineeId, TrainingId, Status) VALUES
     (1, 1, 3),
